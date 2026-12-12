@@ -1,129 +1,73 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
-import OriginalLayout from "./OriginalLayout";
-import "../../styles/queue-original.css";
+import { orderNumber } from "../../utils/printOrder";
+import { PageHeading, PrintProgress, StatusBadge, StudentLayout } from "../../components/CampusLayout";
 
-const progress = {
-  Pending: 10, "In Progress": 35,
-  Printing: 65, "Ready for Pickup": 90, Completed: 100
-};
-
-const badges = {
-  Pending: "bg-warning text-dark",
-  "In Progress": "bg-info text-dark",
-  Printing: "bg-primary",
-  "Ready for Pickup": "bg-success",
-  Completed: "bg-secondary"
-};
+const milestones = [
+  ["Order Received", "Your request has been submitted."],
+  ["Printing", "Your document is being printed."],
+  ["Ready for Pickup", "Collect your document on campus."],
+];
 
 export default function QueueMonitor() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const id = params.get("id") || params.get("request_id");
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    let active = true;
-    const id = params.get("request_id");
-    api.get("/student/queue", { params: id ? { request_id: id } : {} })
-      .then(r => { if (active) setData(r.data); })
-      .catch(e => {
-        if (!active) return;
-        if (e.response?.status === 401) navigate("/login");
-        else setError("Unable to load queue.");
-      });
-    return () => { active = false; };
-  }, [params, navigate]);
+    const controller = new AbortController();
+    async function refresh() {
+      try {
+        const { data: queue } = await api.get("/student/queue", { params: { request_id: id }, signal: controller.signal });
+        setData(queue);
+        setError("");
+      } catch (err) {
+        if (err.code === "ERR_CANCELED") return;
+        if (err.response?.status === 401) navigate("/login", { replace: true });
+        else setError("Unable to load your order status. Retrying shortly.");
+      }
+    }
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [id, navigate]);
 
-  const r = data?.selected;
-  const status = r?.status;
-  const wait = status === "Ready for Pickup" ? "Ready to collect" :
-    status === "Printing" ? "Printing now" :
-    status === "In Progress" ? "Being prepared" :
-    `~${data?.estimate || 0} min`;
+  const request = data?.selected;
+  const milestone = ["Ready for Pickup", "Completed"].includes(request?.status) ? 2 : ["In Progress", "Printing"].includes(request?.status) ? 1 : 0;
 
-  return <OriginalLayout>
-    <h1 className="fw-bold">Queue Monitor</h1>
-    <p className="text-muted">Track your print request in real time.</p>
-    {error && <p role="alert">{error}</p>}
-    {!data && !error && <p>Loading...</p>}
-
-    {data && !r && <div className="empty-card mt-4">
-      <div className="empty-icon">No requests yet</div>
-      <h2 className="mt-4">No Active Print Requests</h2>
-      <p className="text-muted mt-3">
-        You don't have any active printing requests.
-        Completed requests can be viewed in Transaction History.
-        Submit a new request to join the queue.
-      </p>
-      <Link to="/submit-request" className="btn btn-primary btn-lg mt-3">
-        Create Your First Request
-      </Link>
+  return <StudentLayout>
+    <PageHeading title="Track Your Printing Order">Check the progress of your campus printing request.</PageHeading>
+    <PrintProgress current={4} />
+    {error && <p className="cp-error" role="alert">{error}</p>}
+    {!data && !error && <p role="status">Loading order status…</p>}
+    {data && <div className="cp-two-columns">
+      <section className="cp-card cp-work-card">
+        {!request ? <>
+          <h2>No Active Print Requests</h2><p>Submit a printing order to see its progress here.</p>
+          <Link className="cp-button" to="/history">View Order History</Link>
+        </> : <>
+          <h2 className="cp-order-title">Order #{orderNumber(request)}</h2>
+          {data.requests.length > 1 && <label className="cp-field cp-select-order">Select order
+            <select value={request._id} onChange={event => setParams({ id: event.target.value })}>
+              {data.requests.map(order => <option value={order._id} key={order._id}>{orderNumber(order)} · {order.filename}</option>)}
+            </select>
+          </label>}
+          <StatusBadge status={request.status} />
+          <ol className="cp-milestones">{milestones.map(([title, text], index) => <li key={title} data-complete={index <= milestone}>
+            <span aria-hidden="true">{index + 1}</span><div><strong>{title}</strong><p>{text}</p></div>
+          </li>)}</ol>
+        </>}
+      </section>
+      <aside className="cp-card cp-side-card">
+        <h2>Pickup Information</h2><strong>Campus Printing Station</strong>
+        {request && <p>Status: {request.status}{request.status === "Pending" && data.ahead > 0 ? ` · ${data.ahead} ahead` : ""}</p>}
+        <p>Payment: Pay at pickup</p>
+        <Link className="cp-button cp-fill" to="/submit-request">Print Another File</Link>
+        {request && <Link className="cp-history-link" to="/history">View Order History</Link>}
+      </aside>
     </div>}
-
-    {data && r && <>
-      <div className="queue-banner mb-4">
-        <div className="row">
-          <div className="col-md-8">
-            <p>YOUR QUEUE NUMBER</p>
-            <div className="big-number">#{r.queue_number}</div>
-            <p className="mt-3">Current Status:{" "}
-              <span className={`badge ${badges[status] || "bg-secondary"} fs-6`}>
-                {status}
-              </span>
-            </p>
-          </div>
-          <div className="col-md-4">
-            {[
-              [data.ahead, "Ahead of You"],
-              [wait, "Estimated Wait"],
-              [data.totalQueue, "In Queue"]
-            ].map(([value,label]) =>
-              <div className="stat-card mb-3" key={label}>
-                <h2>{value}</h2><div>{label}</div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="card card-box">
-        <div className="card-body">
-          <h4 className="mb-3">Queue Progress</h4>
-          <div className="progress" style={{height:25}}>
-            <div className="progress-bar progress-bar-striped progress-bar-animated"
-              style={{width:`${progress[status] || 0}%`}}>
-              {progress[status] || 0}%
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="card card-box mt-4">
-        <div className="card-body">
-          <h4>My Active Print Requests</h4>
-          <div className="table-responsive">
-            <table className="table align-middle">
-              <thead><tr>
-                <th>Queue</th><th>Document</th>
-                <th>Status</th><th>Progress</th>
-              </tr></thead>
-              <tbody>{data.requests.map(item =>
-                <tr key={item._id} style={{cursor:"pointer"}}
-                  onClick={() => setParams({request_id:item._id})}>
-                  <td><span className="fw-bold text-primary">
-                    #{item.queue_number}</span></td>
-                  <td>{item.filename}</td>
-                  <td><span className={`badge ${badges[item.status] || "bg-secondary"}`}>
-                    {item.status}</span></td>
-                  <td>{progress[item.status] || 0}%</td>
-                </tr>
-              )}</tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </>}
-  </OriginalLayout>;
+  </StudentLayout>;
 }

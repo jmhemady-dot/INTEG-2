@@ -2,7 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-async function register({ fullname, student_id, email, password, role }) {
+async function register({ fullname, student_id, email, password, role, contact_number }) {
   const normalizedEmail = email.trim().toLowerCase();
 
   const existing = await User.findOne({ email: normalizedEmail });
@@ -16,6 +16,7 @@ async function register({ fullname, student_id, email, password, role }) {
   return User.create({
     fullname: fullname.trim(),
     student_id: student_id?.trim() || "",
+    ...(contact_number?.trim() && { contact_number: contact_number.trim() }),
     email: normalizedEmail,
     password: hashedPassword,
     role

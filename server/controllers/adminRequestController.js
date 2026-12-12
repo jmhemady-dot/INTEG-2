@@ -8,7 +8,7 @@ const statuses = [
 
 async function listRequests(req, res) {
   try {
-    res.json(await adminRequestService.listRequests(req.query.search));
+    res.json(await adminRequestService.listRequests(req.query.search, req.query.order));
   } catch (err) {
     console.error("Admin list error:", err.message);
     res.status(500).json({ error: "Unable to load requests" });

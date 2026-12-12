@@ -1,168 +1,61 @@
-﻿import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import * as API from "../../services/api";
-import "../../styles/original-dashboard.css";
-import "../../styles/original-mobile.css";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { orderNumber } from "../../utils/printOrder";
+import { StatusBadge, StudentLayout } from "../../components/CampusLayout";
+import { api } from "../../services/api";
+import hero from "../../assets/campus/hero.png";
 
-const api = API.api;
+const steps = [
+  ["Upload Files", "Choose your document"],
+  ["Customize Prints", "Set paper, color and copies"],
+  ["Pickup on Campus", "Track your printing request"],
+];
 
 export default function Dashboard() {
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [dark, setDark] = useState(
-    () => localStorage.getItem("adnu-prints-theme") === "dark"
-  );
+  const account = pathname === "/dashboard";
 
   useEffect(() => {
-    let active = true;
-    api.get("/dashboard/student")
-      .then(({data}) => { if (active) setData(data); })
+    if (!account) return undefined;
+    const controller = new AbortController();
+    api.get("/dashboard/student", { signal: controller.signal })
+      .then(({ data: result }) => setData(result))
       .catch(err => {
-        if (!active) return;
-        if (err.response?.status === 401) navigate("/login");
-        else setError("Unable to load dashboard.");
+        if (err.code === "ERR_CANCELED") return;
+        if (err.response?.status === 401) navigate("/login", { replace: true });
+        else setError("Unable to load your print summary.");
       });
-    return () => { active = false; };
-  }, [navigate]);
+    return () => controller.abort();
+  }, [account, navigate]);
 
-  useEffect(() => {
-    document.body.classList.toggle("adnu-dark", dark);
-    localStorage.setItem("adnu-prints-theme", dark ? "dark" : "light");
-    return () => document.body.classList.remove("adnu-dark");
-  }, [dark]);
-
-  async function logout() {
-    await api.post("/auth/logout");
-    navigate("/login");
-  }
-
-  const fullname = data?.user?.fullname || "Student";
-  const stats = data?.stats || {
-    pending: 0, total: 0, completed: 0
-  };
-  const recent = data?.recent || [];
-
-  return (
-    <div className="container-fluid campus-original-dashboard">
-      <div className="row">
-        <div className="mobile-app-header">
-          <div className="mobile-app-brand">
-            <img src="/assets/images/ateneo-logo.png" alt="Ateneo Seal"/>
-            <span>ADNU-PRINTS</span>
-          </div>
-          <button className="mobile-menu-toggle"
-            onClick={() => setMenuOpen(!menuOpen)}>
-            ☰
-          </button>
-        </div>
-
-        {menuOpen && <div className="mobile-menu-overlay"
-          onClick={() => setMenuOpen(false)}/>}
-
-        <div className={`col-md-2 sidebar p-0 ${menuOpen ? "mobile-sidebar-open" : ""}`}>
-          <div className="logo">ADNU-PRINTS</div>
-          <div className="user-box">
-            <h5>{fullname}</h5>
-            <small>
-              {data?.user?.role === "faculty"
-                ? "Faculty Account" : "Student Account"}
-            </small>
-          </div>
-          <Link to="/dashboard">Dashboard</Link>
-          <Link to="/submit-request">Submit Request</Link>
-          <Link to="/queue">Queue Monitor</Link>
-          <Link to="/history">Transaction History</Link>
-          <a href="/login" onClick={e => {
-            e.preventDefault(); logout();
-          }}>Logout</a>
-        </div>
-
-        <div className="col-md-10 main">
-          <div className="dashboard-theme-toolbar">
-            <button className="dashboard-theme-button"
-              onClick={() => setDark(!dark)}>
-              {dark ? "☀ Light Mode" : "☾ Dark Mode"}
-            </button>
-          </div>
-
-          <h2>Good Day, {fullname}</h2>
-          <p className="text-muted">
-            Here's what's happening with your print requests today.
-          </p>
-
-          {error && <p role="alert">{error}</p>}
-
-          <div className="row mt-4">
-            {[
-              ["Pending Requests", stats.pending],
-              ["Total Requests", stats.total],
-              ["Completed", stats.completed]
-            ].map(([label, value]) => (
-              <div className="col-md-4 mb-3" key={label}>
-                <div className="card stat-card">
-                  <div className="card-body">
-                    <h6>{label}</h6>
-                    <h2>{value}</h2>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="queue-box mt-3">
-            <h5>CURRENT QUEUE STATUS</h5>
-            <h1>#{data?.latestQueueNumber ?? "-"}</h1>
-            <p>Your latest queue number</p>
-          </div>
-
-          <div className="row mt-4">
-            <div className="col-md-8">
-              <div className="card shadow border-0">
-                <div className="card-header bg-white">
-                  <h4>Recent Requests</h4>
-                </div>
-                <div className="card-body">
-                  {recent.length === 0 && <p>No requests yet.</p>}
-                  {recent.map(r => (
-                    <div className="request-card" key={r.id}>
-                      <h6>{r.filename}</h6>
-                      <p>Queue #{r.queueNumber}</p>
-                      <span className="badge bg-primary">
-                        {r.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="col-md-4">
-              <div className="card quick-card shadow">
-                <div className="card-header bg-white">
-                  <h4>Quick Actions</h4>
-                </div>
-                <div className="card-body">
-                  <Link to="/submit-request"
-                    className="btn btn-primary w-100">
-                    New Print Request
-                  </Link>
-                  <Link to="/queue"
-                    className="btn btn-success w-100">
-                    Queue Monitor
-                  </Link>
-                  <Link to="/history"
-                    className="btn btn-secondary w-100">
-                    Transaction History
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+  return <StudentLayout landing account={account}>
+    <section className="cp-hero" style={{ "--cp-hero-image": `url("${hero}")` }}>
+      <div>
+        <h1>Print smarter,<br />study better.</h1>
+        <p>Campus printing made simple, affordable,<br className="cp-desktop-break" /> and convenient for every student.</p>
+        <Link className="cp-button" to="/submit-request">Start Printing</Link>
       </div>
-    </div>
-  );
+    </section>
+    {account && <section className="cp-card cp-work-card cp-student-summary">
+      <h2>Your Print Requests</h2>
+      {error && <p role="alert">{error}</p>}
+      {data && !data.preview && <>
+        <p>{data.stats.total} total · {data.stats.pending} pending · {data.stats.completed} completed</p>
+        {data.recent.length > 0 && <ul>{data.recent.map(order => <li key={order.id}>
+          <strong>{orderNumber(order)}</strong><span>{order.filename}</span><StatusBadge status={order.status} />
+        </li>)}</ul>}
+      </>}
+      <Link to="/history">View Transaction History</Link>
+    </section>}
+    <section className="cp-how">
+      <h2>How Campus Prints Works</h2>
+      <ol>{steps.map(([title, description], index) => <li className="cp-card" key={title}>
+        <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+        <div><h3>{title}</h3><p>{description}</p></div>
+      </li>)}</ol>
+    </section>
+  </StudentLayout>;
 }
-

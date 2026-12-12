@@ -10,6 +10,12 @@ const userSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
+  contact_number: {
+    type: String,
+    trim: true,
+    maxlength: 25,
+    select: false
+  },
   email: {
     type: String,
     required: true,

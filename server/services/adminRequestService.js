@@ -3,7 +3,7 @@ const fs = require("fs/promises");
 const User = require("../models/User");
 const PrintRequest = require("../models/PrintRequest");
 
-async function listRequests(searchQuery) {
+async function listRequests(searchQuery, order) {
   const search = String(searchQuery || "").trim().slice(0, 100);
   const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -33,7 +33,7 @@ async function listRequests(searchQuery) {
   }
 
   pipeline.push(
-    { $sort: { queue_number: 1 } },
+    { $sort: order === "recent" ? { createdAt: -1, _id: -1 } : { queue_number: 1 } },
     { $limit: 200 },
     {
       $project: {
@@ -45,6 +45,12 @@ async function listRequests(searchQuery) {
         queue_number: 1,
         createdAt: 1,
         fullname: "$student.fullname",
+        updatedAt: 1,
+        paper_size: 1,
+        color_mode: 1,
+        print_type: 1,
+        orientation: 1,
+        email: "$student.email",
         student_id: "$student.student_id"
       }
     }

@@ -1,35 +1,36 @@
-import { Link } from 'react-router-dom';
-const logo = '/assets/images/ateneo-logo.png';
+import { CampusHeader } from "../CampusLayout";
+import hero from "../../assets/campus/hero.png";
 
 function Shell({ mode, children }) {
-  const isRegister = mode === 'register';
-  const features = isRegister
-    ? ['Register your account', 'Submit your documents', 'Track your printing requests']
-    : ['Upload documents easily', 'Customize your printing preferences', 'Track your printing requests'];
-
-  return <div className="adnu-auth">
-    <header className="adnu-header">
-      <Link to="/login" className="adnu-brand"><img src={logo} alt="Ateneo de Naga University seal" /><span>ADNU-PRINTS</span></Link>
-      <span className="adnu-caption">Campus printing made simple</span>
-    </header>
-    <main className="adnu-layout">
-      <section className="adnu-welcome">
-        <div className="adnu-welcome-content">
-          <p className="adnu-eyebrow">ATENEO DE NAGA UNIVERSITY</p>
-          <h1>{isRegister ? <>PRINT SMARTER,<br />START HERE.</> : <>PRINT SMARTER,<br />STUDY BETTER.</>}</h1>
-          <p className="adnu-intro">Your campus printing companion. Submit print requests, customize your prints, and track your orders in one convenient place.</p>
-          <div className="adnu-features">{features.map((f, i) => <div className="adnu-feature" key={f}><span>{String(i + 1).padStart(2, '0')}</span>{f}</div>)}</div>
+  return <div className={`cp cp-auth cp-auth-${mode}`}>
+    <CampusHeader />
+    <main className="cp-auth-layout">
+      <section className="cp-auth-hero" style={{ "--cp-hero-image": `url("${hero}")` }}>
+        <div>
+          <h1>Print smarter,<br />study better.</h1>
+          <p>Your campus printing companion.</p>
+          <span aria-hidden="true" />
+          <p>Upload documents, customize your prints,<br />and track your orders in one convenient place.</p>
         </div>
+        <small>Campus Prints / Authentication</small>
       </section>
-      <section className="adnu-form-panel">{children}</section>
+      <section className="cp-auth-panel">{children}</section>
     </main>
   </div>;
 }
 
-
 function ErrorText({ message }) {
-  return message ? <div className="adnu-error" role="alert">{message}</div> : null;
+  return message ? <div className="cp-error" role="alert">{message}</div> : null;
 }
 
+function GoogleOption() {
+  const url = import.meta.env.VITE_GOOGLE_LOGIN_URL;
+  const label = <><span aria-hidden="true">G</span>Continue with Google</>;
+  return <>
+    {url ? <a className="cp-google" href={url}>{label}</a> :
+      <button type="button" className="cp-google" disabled title="Google sign-in is not configured">{label}</button>}
+    <div className="cp-divider"><span>OR</span></div>
+  </>;
+}
 
-export { Shell, ErrorText };
+export { Shell, ErrorText, GoogleOption };

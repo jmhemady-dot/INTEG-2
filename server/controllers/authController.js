@@ -24,7 +24,7 @@ function setSession(res, user) {
 
 async function register(req, res) {
   try {
-    const { fullname, student_id, email, password, role } = req.body;
+    const { fullname, student_id, email, password, role, contact_number } = req.body;
 
     if (
       typeof fullname !== "string" ||
@@ -46,7 +46,12 @@ async function register(req, res) {
       return res.status(400).json({ error: "Invalid student ID" });
     }
 
-    const user = await authService.register({ fullname, student_id, email, password, role });
+    if (contact_number != null && (typeof contact_number !== "string" ||
+        !/^[0-9+() .-]{0,25}$/.test(contact_number))) {
+      return res.status(400).json({ error: "Invalid contact number" });
+    }
+
+    const user = await authService.register({ fullname, student_id, email, password, role, contact_number });
     if (!user) {
       return res.status(409).json({ error: "Email already registered" });
     }
