@@ -1,18 +1,8 @@
-﻿const express = require("express");
-const multer = require("multer");
-const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
-const User = require("../models/User");
 const PrintRequest = require("../models/PrintRequest");
-
-const router = express.Router();
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 }
-});
 
 const folder = path.resolve(__dirname, "../private-uploads");
 
@@ -39,53 +29,24 @@ function validSignature(file, ext) {
   return false;
 }
 
-async function auth(req, res, next) {
-  try {
-    const token = req.cookies?.campus_token;
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    if (!mongoose.isValidObjectId(payload.id)) throw Error("Invalid user");
-    const user = await User.findById(payload.id);
-    if (!user || !["student", "faculty"].includes(user.role))
-      return res.status(403).json({ error: "Access denied" });
-    req.user = user;
-    next();
-  } catch {
-    res.status(401).json({ error: "Please log in" });
-  }
-}
-
-function sameOrigin(req, res, next) {
-  const origin = req.get("origin");
-  const allowedOrigin = process.env.CLIENT_URL || "http://localhost:5173";
-  if (origin !== allowedOrigin)
-    return res.status(403).json({ error: "Invalid request origin" });
-  next();
-}
-
-router.post("/", auth, sameOrigin, (req, res, next) => {
-  upload.single("document")(req, res, err => {
-    if (err) return res.status(400).json({ error: err.message });
-    next();
-  });
-}, async (req, res) => {
+async function submitPrintRequest(userId, file, options) {
   let savedPath;
   try {
-    const file = req.file;
-    if (!file) return res.status(400).json({ error: "Select a document" });
+    if (!file) return { error: "Select a document" };
 
     const ext = path.extname(file.originalname).toLowerCase();
     if (!allowed[ext] ||
         !allowed[ext].includes(file.mimetype) ||
         !validSignature(file, ext)) {
-      return res.status(400).json({ error: "Unsupported or invalid document" });
+      return { error: "Unsupported or invalid document" };
     }
 
-    const copies = Number(req.body.copies);
-    const pages = Number(req.body.pages);
-    const paper_size = req.body.paper_size;
-    const color_mode = req.body.color_mode;
-    const print_type = req.body.print_type;
-    const orientation = req.body.orientation;
+    const copies = Number(options.copies);
+    const pages = Number(options.pages);
+    const paper_size = options.paper_size;
+    const color_mode = options.color_mode;
+    const print_type = options.print_type;
+    const orientation = options.orientation;
 
     if (!Number.isInteger(copies) || copies < 1 || copies > 100 ||
         !Number.isInteger(pages) || pages < 1 || pages > 1000 ||
@@ -93,7 +54,7 @@ router.post("/", auth, sameOrigin, (req, res, next) => {
         !["Black and White", "Colored"].includes(color_mode) ||
         !["Single-sided", "Double-sided"].includes(print_type) ||
         !["Portrait", "Landscape"].includes(orientation)) {
-      return res.status(400).json({ error: "Invalid printing options" });
+      return { error: "Invalid printing options" };
     }
 
     const estimated_cost = copies * pages * (color_mode === "Colored" ? 5 : 1);
@@ -113,7 +74,7 @@ router.post("/", auth, sameOrigin, (req, res, next) => {
     await fs.writeFile(savedPath, file.buffer, { flag: "wx" });
 
     const request = await PrintRequest.create({
-      user_id: req.user._id,
+      user_id: userId,
       filename: path.basename(file.originalname),
       file_path: storedName,
       copies,
@@ -127,17 +88,11 @@ router.post("/", auth, sameOrigin, (req, res, next) => {
       status: "Pending"
     });
 
-    return res.status(201).json({
-      message: "Print request submitted",
-      id: request._id,
-      queue_number,
-      estimated_cost
-    });
+    return { id: request._id, queue_number, estimated_cost };
   } catch (err) {
     if (savedPath) await fs.unlink(savedPath).catch(() => {});
-    console.error("Print submission error:", err.message);
-    res.status(500).json({ error: "Could not submit request" });
+    throw err;
   }
-});
+}
 
-module.exports = router;
+module.exports = { submitPrintRequest };

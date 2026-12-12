@@ -1,17 +1,4 @@
-﻿const express = require("express");
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-const rateLimit = require("express-rate-limit");
-const User = require("../models/User");
-
-const router = express.Router();
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: "draft-8",
-  legacyHeaders: false
-});
+const authService = require("../services/authService");
 
 function publicUser(user) {
   return {
@@ -24,11 +11,7 @@ function publicUser(user) {
 }
 
 function setSession(res, user) {
-  const token = jwt.sign(
-    { id: user._id.toString() },
-    process.env.JWT_SECRET,
-    { expiresIn: "1d" }
-  );
+  const token = authService.createSessionToken(user);
 
   res.cookie("campus_token", token, {
     httpOnly: true,
@@ -39,28 +22,7 @@ function setSession(res, user) {
   });
 }
 
-async function authenticate(req, res, next) {
-  try {
-    const token = req.cookies?.campus_token;
-    if (!token) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(payload.id);
-
-    if (!user) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-
-    req.user = user;
-    next();
-  } catch {
-    res.status(401).json({ error: "Invalid session" });
-  }
-}
-
-router.post("/register", authLimiter, async (req, res) => {
+async function register(req, res) {
   try {
     const { fullname, student_id, email, password, role } = req.body;
 
@@ -84,23 +46,10 @@ router.post("/register", authLimiter, async (req, res) => {
       return res.status(400).json({ error: "Invalid student ID" });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-
-    const existing = await User.findOne({ email: normalizedEmail });
-
-    if (existing) {
+    const user = await authService.register({ fullname, student_id, email, password, role });
+    if (!user) {
       return res.status(409).json({ error: "Email already registered" });
     }
-
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    const user = await User.create({
-      fullname: fullname.trim(),
-      student_id: student_id?.trim() || "",
-      email: normalizedEmail,
-      password: hashedPassword,
-      role
-    });
 
     setSession(res, user);
 
@@ -116,9 +65,9 @@ router.post("/register", authLimiter, async (req, res) => {
     console.error("Registration error:", error.message);
     res.status(500).json({ error: "Registration failed" });
   }
-});
+}
 
-router.post("/login", authLimiter, async (req, res) => {
+async function login(req, res) {
   try {
     const { email, password } = req.body;
 
@@ -126,11 +75,8 @@ router.post("/login", authLimiter, async (req, res) => {
       return res.status(400).json({ error: "Invalid credentials" });
     }
 
-    const user = await User.findOne({
-      email: email.trim().toLowerCase()
-    }).select("+password");
-
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+    const user = await authService.login(email, password);
+    if (!user) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
 
@@ -144,13 +90,13 @@ router.post("/login", authLimiter, async (req, res) => {
     console.error("Login error:", error.message);
     res.status(500).json({ error: "Login failed" });
   }
-});
+}
 
-router.get("/me", authenticate, (req, res) => {
+function getCurrentUser(req, res) {
   res.json({ user: publicUser(req.user) });
-});
+}
 
-router.post("/logout", (req, res) => {
+function logout(req, res) {
   res.clearCookie("campus_token", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -159,6 +105,6 @@ router.post("/logout", (req, res) => {
   });
 
   res.json({ message: "Logged out successfully" });
-});
+}
 
-module.exports = router;
+module.exports = { register, login, getCurrentUser, logout };

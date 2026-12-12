@@ -16,14 +16,14 @@ app.use(cors({
 
 app.use(express.json());
 app.use(require("cookie-parser")());
-app.use("/api/admin/dashboard", require("./routes/adminDashboard"));
+app.use("/api/admin/dashboard", require("./routes/adminDashboardRoutes"));
 
-app.use("/api/admin/requests", require("./routes/adminRequests"));
-app.use("/api/student", require("./routes/studentRequests"));
-app.use("/api/printing", require("./routes/printing"));
+app.use("/api/admin/requests", require("./routes/adminRequestRoutes"));
+app.use("/api/student", require("./routes/studentRequestRoutes"));
+app.use("/api/printing", require("./routes/printingRoutes"));
 
-app.use("/api/dashboard", require("./routes/dashboard"));
-app.use("/api/auth", require("./routes/auth"));
+app.use("/api/dashboard", require("./routes/dashboardRoutes"));
+app.use("/api/auth", require("./routes/authRoutes"));
 
 app.get("/api/health", (req, res) => {
   res.json({
