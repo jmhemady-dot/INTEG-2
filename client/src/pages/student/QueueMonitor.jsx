@@ -1,8 +1,8 @@
 ﻿import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { api } from "../services/api";
+import { api } from "../../services/api";
 import OriginalLayout from "./OriginalLayout";
-import "../styles/queue-original.css";
+import "../../styles/queue-original.css";
 
 const progress = {
   Pending: 10, "In Progress": 35,

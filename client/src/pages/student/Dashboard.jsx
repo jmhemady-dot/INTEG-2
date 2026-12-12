@@ -1,8 +1,8 @@
 ﻿import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import * as API from "../services/api";
-import "../styles/original-dashboard.css";
-import "../styles/original-mobile.css";
+import * as API from "../../services/api";
+import "../../styles/original-dashboard.css";
+import "../../styles/original-mobile.css";
 
 const api = API.api;
 

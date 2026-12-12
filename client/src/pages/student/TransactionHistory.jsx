@@ -1,8 +1,8 @@
 ﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../services/api";
+import { api } from "../../services/api";
 import OriginalLayout from "./OriginalLayout";
-import "../styles/history-original.css";
+import "../../styles/history-original.css";
 
 const badges = {
   Completed: "bg-success",

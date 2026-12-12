@@ -1,12 +1,12 @@
 ﻿
-import AdminRequests from "./pages/AdminRequests";
-import AdminDashboard from "./pages/AdminDashboard";
-import TransactionHistory from "./pages/TransactionHistory";
-import QueueMonitor from "./pages/QueueMonitor";
-import SubmitRequest from "./pages/SubmitRequest";
+import AdminRequests from "./pages/admin/AdminRequests";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import TransactionHistory from "./pages/student/TransactionHistory";
+import QueueMonitor from "./pages/student/QueueMonitor";
+import SubmitRequest from "./pages/student/SubmitRequest";
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Login, Register, ProtectedLanding } from './pages/AuthPages';
-import Dashboard from './pages/Dashboard';
+import Dashboard from './pages/student/Dashboard';
 
 export default function App() {
   return <BrowserRouter>

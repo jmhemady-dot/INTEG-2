@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api } from "../services/api";
-import "../styles/admin-requests-original.css";
+import { api } from "../../services/api";
+import "../../styles/admin-requests-original.css";
 
 const statuses = [
   "Pending", "In Progress", "Printing",
