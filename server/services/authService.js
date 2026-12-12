@@ -28,7 +28,7 @@ async function login(email, password) {
     email: email.trim().toLowerCase()
   }).select("+password");
 
-  if (!user || !(await bcrypt.compare(password, user.password))) {
+  if (!user?.password || !(await bcrypt.compare(password, user.password))) {
     return null;
   }
 

@@ -1,4 +1,21 @@
 const authService = require("../services/authService");
+const googleAuth = require("../services/googleAuthService");
+
+const googleNonceCookie = "campus_google_nonce";
+const googleNonceAge = 15 * 60 * 1000;
+
+function googleCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/api/auth/google"
+  };
+}
+
+function googleConfigured() {
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.JWT_SECRET);
+}
 
 function publicUser(user) {
   return {
@@ -97,6 +114,67 @@ async function login(req, res) {
   }
 }
 
+function startGoogleLogin(req, res) {
+  if (!googleConfigured()) {
+    return res.status(503).json({ error: "Google sign-in is not configured." });
+  }
+
+  const { nonce, cookieValue } = googleAuth.createChallenge(googleNonceAge);
+  res.set("Cache-Control", "no-store");
+  res.cookie(googleNonceCookie, cookieValue, { ...googleCookieOptions(), maxAge: googleNonceAge });
+  res.json({ nonce });
+}
+
+async function googleLogin(req, res) {
+  if (!googleConfigured()) {
+    return res.status(503).json({ error: "Google sign-in is not configured." });
+  }
+
+  const { credential, password } = req.body ?? {};
+  const nonce = googleAuth.readChallenge(req.cookies?.[googleNonceCookie]);
+  res.set("Cache-Control", "no-store");
+
+  if (!nonce) {
+    return res.status(401).json({ error: "Google sign-in expired. Please try again." });
+  }
+  if (
+    typeof credential !== "string" || !credential || credential.length > 8192 ||
+    (password != null && (typeof password !== "string" || password.length > 72))
+  ) {
+    return res.status(400).json({ error: "Invalid Google sign-in details." });
+  }
+
+  let identity;
+  try {
+    identity = await googleAuth.verifyIdentity(credential, nonce);
+  } catch {
+    return res.status(401).json({ error: "Could not verify your Google sign-in. Please try again." });
+  }
+  if (!identity) {
+    return res.status(401).json({ error: "Use a verified Gmail or Google Workspace account and try again." });
+  }
+
+  try {
+    const result = await googleAuth.signIn(identity, password);
+    if (result.passwordRequired) {
+      return res.status(409).json({
+        code: "GOOGLE_PASSWORD_REQUIRED",
+        error: "Enter your existing ADNU Prints password to connect this Google account."
+      });
+    }
+    if (result.conflict) {
+      return res.status(409).json({ error: "This Google account could not be linked. Sign in with your existing account or try again." });
+    }
+
+    res.clearCookie(googleNonceCookie, googleCookieOptions());
+    setSession(res, result.user);
+    res.json({ message: "Google sign-in successful", user: publicUser(result.user) });
+  } catch (error) {
+    console.error("Google sign-in error:", error.name);
+    res.status(500).json({ error: "Google sign-in failed. Please try again." });
+  }
+}
+
 function getCurrentUser(req, res) {
   res.json({ user: publicUser(req.user) });
 }
@@ -112,4 +190,4 @@ function logout(req, res) {
   res.json({ message: "Logged out successfully" });
 }
 
-module.exports = { register, login, getCurrentUser, logout };
+module.exports = { register, login, startGoogleLogin, googleLogin, getCurrentUser, logout };

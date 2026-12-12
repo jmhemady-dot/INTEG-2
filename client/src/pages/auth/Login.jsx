@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../services/api";
-import { Shell, ErrorText, GoogleOption } from "../../components/auth/AuthShell";
+import { Shell, ErrorText } from "../../components/auth/AuthShell";
+import GoogleOption from "../../components/auth/GoogleOption";
 import { errorMessage } from "../../utils/authError";
 
 export function Login() {
@@ -29,7 +30,7 @@ export function Login() {
   return <Shell mode="login"><div className="cp-card cp-auth-card">
     <h2>Welcome Back!</h2>
     <p>Log in to your Campus Prints account</p>
-    <p>Sign in quickly and securely with your Google account.</p>
+    {import.meta.env.VITE_GOOGLE_CLIENT_ID && <p>Sign in with your Google account or ADNU Prints password.</p>}
     <GoogleOption />
     <ErrorText message={error} />
     <form onSubmit={submit}>

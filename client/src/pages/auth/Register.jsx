@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../services/api";
-import { Shell, ErrorText, GoogleOption } from "../../components/auth/AuthShell";
+import { Shell, ErrorText } from "../../components/auth/AuthShell";
+import GoogleOption from "../../components/auth/GoogleOption";
 import { errorMessage } from "../../utils/authError";
 
 const fields = [

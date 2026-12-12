@@ -202,9 +202,11 @@
 .cp-auth-card { width: 100%; padding: 39px 42px 28px; border: 1px solid #edf0f6; }
 .cp-auth-card h2 { font-size: 16px; margin-bottom: 20px; }
 .cp-auth-card > p { margin-bottom: 5px; }
-.cp-auth-card .cp-google { width: 100%; min-height: 58px; border: 1px solid #d7dfed; border-radius: 9px; background: #fff; display: flex; align-items: center; justify-content: center; position: relative; color: var(--cp-text); font-weight: 700; margin-top: 32px; }
-.cp-google span { left: 22px; position: absolute; color: var(--cp-blue); }
-.cp .cp-google:disabled, .cp .cp-forgot:disabled { cursor: not-allowed; }
+.cp-google-flow { margin-top: 26px; }
+.cp-google-host { min-height: 40px; display: grid; justify-items: center; }
+.cp-google-flow > .cp-error, .cp-google-flow > [role="status"] { margin-top: 10px !important; }
+.cp-google-link { padding: 14px; border: 1px solid var(--cp-line); border-radius: 9px; background: var(--cp-bg); }
+.cp .cp-forgot:disabled { cursor: not-allowed; }
 .cp-divider { display: flex; align-items: center; gap: 14px; margin: 24px 0 32px; color: var(--cp-muted); font-weight: 600; }
 .cp-divider::before, .cp-divider::after { content: ""; height: 1px; flex: 1; background: var(--cp-line); }
 .cp-auth-card form { display: grid; gap: 17px; }
@@ -217,7 +219,7 @@
 .cp-auth-register .cp-auth-panel { padding-left: 13%; padding-right: 14%; }
 .cp-auth-register .cp-auth-card { padding-top: 23px; }
 .cp-auth-register .cp-auth-card h2 { margin-bottom: 13px; }
-.cp-auth-register .cp-google { min-height: 50px; margin-top: 12px; }
+.cp-auth-register .cp-google-flow { margin-top: 12px; }
 .cp-auth-register .cp-divider { margin: 13px 0 16px; }
 .cp-auth-register .cp-auth-card form { gap: 7px; }
 .cp-auth-register .cp-field :is(input, select) { min-height: 41px; }
