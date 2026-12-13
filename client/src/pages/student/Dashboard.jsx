@@ -16,20 +16,28 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const account = pathname === "/dashboard";
+  const requiresAccount = pathname === "/dashboard";
+  const account = requiresAccount || Boolean(data?.user);
 
   useEffect(() => {
-    if (!account) return undefined;
     const controller = new AbortController();
     api.get("/dashboard/student", { signal: controller.signal })
-      .then(({ data: result }) => setData(result))
+      .then(({ data: result }) => {
+        setData(result);
+        setError("");
+      })
       .catch(err => {
         if (err.code === "ERR_CANCELED") return;
-        if (err.response?.status === 401) navigate("/login", { replace: true });
-        else setError("Unable to load your print summary.");
+        setData(null);
+        if (err.response?.status === 401) {
+          setError("");
+          if (requiresAccount) navigate("/login", { replace: true });
+          return;
+        }
+        setError("Unable to load your print summary.");
       });
     return () => controller.abort();
-  }, [account, navigate]);
+  }, [requiresAccount, navigate]);
 
   return <StudentLayout landing account={account}>
     <section className="cp-hero" style={{ "--cp-hero-image": `url("${hero}")` }}>

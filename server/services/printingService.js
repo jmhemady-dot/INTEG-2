@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
 const PrintRequest = require("../models/PrintRequest");
+const { paperSizeValues } = require("../config/paperSizes");
 
 const folder = path.resolve(__dirname, "../private-uploads");
 
@@ -50,7 +51,7 @@ async function submitPrintRequest(userId, file, options) {
 
     if (!Number.isInteger(copies) || copies < 1 || copies > 100 ||
         !Number.isInteger(pages) || pages < 1 || pages > 1000 ||
-        !["A4", "Letter", "Legal"].includes(paper_size) ||
+        !paperSizeValues.includes(paper_size) ||
         !["Black and White", "Colored"].includes(color_mode) ||
         !["Single-sided", "Double-sided"].includes(print_type) ||
         !["Portrait", "Landscape"].includes(orientation)) {

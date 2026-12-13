@@ -15,6 +15,10 @@ const initialSettings = {
   paper_size: "A4", color_mode: "Black and White", copies: 1,
   print_type: "Single-sided", orientation: "Portrait", pages: 1,
 };
+const defaultPaperSizes = [{
+  label: "Standard sizes",
+  sizes: ["A4", "Letter", "Legal"].map(value => ({ value, label: value })),
+}];
 const fileTypes = /\.(pdf|doc|docx|jpg|jpeg|png)$/i;
 const labels = {
   paper_size: "Paper Size", color_mode: "Print Color", copies: "Number of Copies",
@@ -48,6 +52,8 @@ export default function SubmitRequest() {
   const [step, setStep] = useState(0);
   const [file, setFile] = useState(null);
   const [settings, setSettings] = useState(initialSettings);
+  const [paperSizes, setPaperSizes] = useState(defaultPaperSizes);
+  const [paperSizesUnavailable, setPaperSizesUnavailable] = useState(false);
   const [profile, setProfile] = useState(null);
   const [profileState, setProfileState] = useState("loading");
   const [error, setError] = useState("");
@@ -67,6 +73,12 @@ export default function SubmitRequest() {
         if (err.code === "ERR_CANCELED") return;
         setProfileState(err.response?.status === 401 ? "signed-out" : "failed");
       });
+    api.get("/printing/options", { signal: controller.signal })
+      .then(({ data }) => setPaperSizes(data.paperSizes))
+      .catch(err => {
+        if (err.code !== "ERR_CANCELED") setPaperSizesUnavailable(true);
+      });
+
     return () => controller.abort();
   }, []);
 
@@ -110,7 +122,7 @@ export default function SubmitRequest() {
     }
   }
 
-  return <StudentLayout>
+  return <StudentLayout account={Boolean(profile)}>
     <PageHeading title={stages[step][0]}>{stages[step][1]}</PageHeading>
     <PrintProgress current={step} />
     {error && <p className="cp-error" role="alert">{error}</p>}
@@ -140,7 +152,14 @@ export default function SubmitRequest() {
       {step === 1 && <>
         <form className="cp-card cp-work-card" onSubmit={event => { event.preventDefault(); changeStep(2); }}>
           <div className="cp-form-grid">
-            <SelectSetting name="paper_size" options={["A4", "Letter", "Legal"]} settings={settings} onChange={updateSetting} />
+            <label className="cp-field">{labels.paper_size}
+              <select name="paper_size" value={settings.paper_size} onChange={updateSetting}>
+                {paperSizes.map(group => <optgroup key={group.label} label={group.label}>
+                  {group.sizes.map(size => <option key={size.value} value={size.value}>{size.label}</option>)}
+                </optgroup>)}
+              </select>
+              {paperSizesUnavailable && <span role="status">Showing standard sizes. Reload to try loading the full list.</span>}
+            </label>
             <SelectSetting name="color_mode" options={["Black and White", "Colored"]} settings={settings} onChange={updateSetting} />
             <label className="cp-field">{labels.copies}<input type="number" required min="1" max="100" name="copies" value={settings.copies} onChange={updateSetting} /></label>
             <SelectSetting name="print_type" options={["Single-sided", "Double-sided"]} settings={settings} onChange={updateSetting} />

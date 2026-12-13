@@ -1,3 +1,4 @@
+const { paperSizeValues } = require("../config/paperSizes");
 const mongoose = require("mongoose");
 
 const printRequestSchema = new mongoose.Schema({
@@ -28,7 +29,7 @@ const printRequestSchema = new mongoose.Schema({
   },
   paper_size: {
     type: String,
-    enum: ["A4", "Letter", "Legal"],
+    enum: paperSizeValues,
     required: true
   },
   color_mode: {

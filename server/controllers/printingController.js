@@ -1,4 +1,9 @@
 const printingService = require("../services/printingService");
+const { paperSizes } = require("../config/paperSizes");
+
+function getPrintOptions(req, res) {
+  res.json({ paperSizes });
+}
 
 async function submitPrintRequest(req, res) {
   try {
@@ -17,4 +22,4 @@ async function submitPrintRequest(req, res) {
   }
 }
 
-module.exports = { submitPrintRequest };
+module.exports = { getPrintOptions, submitPrintRequest };

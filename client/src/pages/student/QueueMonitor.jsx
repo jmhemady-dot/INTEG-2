@@ -38,7 +38,7 @@ export default function QueueMonitor() {
   const request = data?.selected;
   const milestone = ["Ready for Pickup", "Completed"].includes(request?.status) ? 2 : ["In Progress", "Printing"].includes(request?.status) ? 1 : 0;
 
-  return <StudentLayout>
+  return <StudentLayout account={Boolean(data)}>
     <PageHeading title="Track Your Printing Order">Check the progress of your campus printing request.</PageHeading>
     <PrintProgress current={4} />
     {error && <p className="cp-error" role="alert">{error}</p>}
